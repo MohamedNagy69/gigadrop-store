@@ -5,8 +5,50 @@ import { getToken } from 'next-auth/jwt';
 const secret =
   process.env.NEXTAUTH_SECRET || 'gigadrop-super-secret-jwt-key-2026-cairo-egypt';
 
+const BLOCKED_PATH_PATTERNS = [
+  /\.\./,
+  /%2e%2e/i,
+  /^\/\.env/i,
+  /^\/\.git/i,
+  /^\/wp-admin/i,
+  /^\/wp-login/i,
+  /^\/phpinfo/i,
+];
+
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
+
+  // 0. WAF Guard: Block path traversal & automated scanner probes
+  if (BLOCKED_PATH_PATTERNS.some((pattern) => pattern.test(pathname))) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
+  // 0b. CSRF Origin Validation for state-changing API requests (excluding external webhooks)
+  if (
+    pathname.startsWith('/api/') &&
+    ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) &&
+    !pathname.endsWith('/webhook')
+  ) {
+    const origin = req.headers.get('origin');
+    const host = req.headers.get('host');
+    if (origin && host) {
+      try {
+        const originHost = new URL(origin).host;
+        if (originHost !== host) {
+          return NextResponse.json(
+            { error: 'Forbidden: Cross-origin CSRF check failed' },
+            { status: 403 }
+          );
+        }
+      } catch {
+        return NextResponse.json(
+          { error: 'Forbidden: Invalid Origin header' },
+          { status: 403 }
+        );
+      }
+    }
+  }
+
   const token = await getToken({ req, secret });
 
   const isAdminRole =
@@ -80,7 +122,7 @@ export const middleware = proxy;
 export const config = {
   matcher: [
     '/admin/:path*',
-    '/api/admin/:path*',
+    '/api/:path*',
     '/dashboard/:path*',
     '/contact',
     '/track',

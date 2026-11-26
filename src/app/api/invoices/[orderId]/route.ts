@@ -3,13 +3,22 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { escapeHtml } from '@/lib/security';
+import { checkRateLimit, escapeHtml, getClientIp, verifyPhoneOwnership } from '@/lib/security';
 
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ orderId: string }> }
 ) {
   try {
+    const clientIp = getClientIp(req);
+    const rateCheck = checkRateLimit(`invoice_view:${clientIp}`, 30, 60 * 1000);
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: 'عدد الطلبات كبير جداً، يرجى الانتظار قليلاً (Rate limit exceeded)' },
+        { status: 429 }
+      );
+    }
+
     const { orderId } = await params;
     const session = await getServerSession(authOptions);
     const sessionUser = session?.user as any;
@@ -38,9 +47,7 @@ export async function GET(
     const { searchParams } = new URL(req.url);
     const phoneParam = searchParams.get('phone')?.trim();
     const isGuestVerified =
-      !order.userId &&
-      phoneParam &&
-      (order.phone === phoneParam || order.phone.endsWith(phoneParam));
+      !order.userId && verifyPhoneOwnership(order.phone, phoneParam);
 
     if (!isAdmin && !isOwner && !isGuestVerified) {
       return NextResponse.json(
@@ -52,7 +59,11 @@ export async function GET(
     const invoiceNumber = escapeHtml(order.orderNumber.replace('GD-', 'INV-'));
     const safeOrderNumber = escapeHtml(order.orderNumber);
     const subtotal = Number((order.totalPrice + order.discount).toFixed(2));
-    const trackUrl = `http://localhost:3000/track?order=${encodeURIComponent(order.orderNumber)}`;
+    const baseUrl =
+      process.env.NEXT_PUBLIC_APP_URL ||
+      process.env.NEXTAUTH_URL ||
+      'http://localhost:3000';
+    const trackUrl = `${baseUrl}/track?order=${encodeURIComponent(order.orderNumber)}`;
     const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(
       trackUrl
     )}`;
@@ -164,7 +175,7 @@ export async function GET(
         <span>${subtotal.toFixed(2)} EGP</span>
       </div>
       <div class="totals-row">
-        <span>Discount ${order.promoCode ? `(${order.promoCode})` : ''}</span>
+        <span>Discount ${order.promoCode ? `(${escapeHtml(order.promoCode)})` : ''}</span>
         <span>-${order.discount.toFixed(2)} EGP</span>
       </div>
       <div class="totals-final">
@@ -191,6 +202,10 @@ export async function GET(
     return new NextResponse(html, {
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'SAMEORIGIN',
+        'Content-Security-Policy':
+          "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' https://api.qrserver.com data:; script-src 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; form-action 'none';",
       },
     });
   } catch (error) {

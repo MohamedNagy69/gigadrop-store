@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { checkRateLimit, isSafeMediaUrl } from '@/lib/security';
 
 export async function GET(
   req: Request,
@@ -97,6 +98,14 @@ export async function POST(
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
+    const rateCheck = checkRateLimit(`chat_msg:${sessionUser.id}`, 40, 60 * 1000);
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: 'عدد الرسائل كبير جداً، يرجى الانتظار لحظات (Rate limit exceeded)' },
+        { status: 429 }
+      );
+    }
+
     const {
       message,
       mediaUrl,
@@ -106,7 +115,11 @@ export async function POST(
       replyToText,
     } = await req.json();
 
-    const trimmedMsg = (message || '').trim();
+    if (mediaUrl && !isSafeMediaUrl(mediaUrl)) {
+      return NextResponse.json({ error: 'Invalid media attachment URL' }, { status: 400 });
+    }
+
+    const trimmedMsg = (message || '').trim().slice(0, 4000);
     if (!trimmedMsg && !mediaUrl) {
       return NextResponse.json({ error: 'Message or media attachment is required' }, { status: 400 });
     }
@@ -169,6 +182,25 @@ export async function PATCH(
 ) {
   try {
     const { id } = await params;
+    const session = await getServerSession(authOptions);
+    const sessionUser = session?.user as any;
+
+    if (!sessionUser?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const isAdmin =
+      sessionUser.role === 'ADMIN' ||
+      sessionUser.role === 'SUPER_ADMIN' ||
+      sessionUser.role === 'SUPPORT';
+
+    if (!isAdmin) {
+      return NextResponse.json(
+        { error: 'Unauthorized: Admin privileges required' },
+        { status: 403 }
+      );
+    }
+
     const { status, priority, assignedTo } = await req.json();
     const ticket = await prisma.ticket.update({
       where: { id },
@@ -190,10 +222,40 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
+    const session = await getServerSession(authOptions);
+    const sessionUser = session?.user as any;
+
+    if (!sessionUser?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const isAdmin =
+      sessionUser.role === 'ADMIN' ||
+      sessionUser.role === 'SUPER_ADMIN' ||
+      sessionUser.role === 'SUPPORT';
+
+    const existingTicket = await prisma.ticket.findUnique({ where: { id } });
+    if (!existingTicket) {
+      return NextResponse.json({ error: 'Ticket not found' }, { status: 404 });
+    }
+
+    if (!isAdmin && existingTicket.userId !== sessionUser.id) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     const { searchParams } = new URL(req.url);
     const messageId = searchParams.get('messageId');
 
     if (messageId) {
+      const msg = await prisma.ticketMessage.findUnique({ where: { id: messageId } });
+      if (!msg || msg.ticketId !== id) {
+        return NextResponse.json({ error: 'Message not found' }, { status: 404 });
+      }
+      // Non-admin customers can only delete their own messages
+      if (!isAdmin && msg.senderId !== sessionUser.id) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
+
       await prisma.ticketMessage.delete({
         where: { id: messageId },
       });
@@ -209,7 +271,14 @@ export async function DELETE(
       return NextResponse.json({ success: true, ticket: updatedTicket });
     }
 
-    // Delete entire chat thread if no messageId specified
+    // Deleting an entire chat thread requires Admin privileges
+    if (!isAdmin) {
+      return NextResponse.json(
+        { error: 'Only administrators can delete entire chat threads' },
+        { status: 403 }
+      );
+    }
+
     await prisma.ticket.delete({
       where: { id },
     });

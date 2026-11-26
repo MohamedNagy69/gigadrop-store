@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { checkRateLimit, getClientIp } from '@/lib/security';
 
 export async function PUT(
   req: Request,
@@ -12,8 +13,16 @@ export async function PUT(
     const { id } = await params;
     const body = await req.json();
 
-    // Allow anonymous or customer helpful increments
+    // Allow anonymous or customer helpful increments with rate limiting
     if (body.incrementHelpful) {
+      const clientIp = getClientIp(req);
+      const rateCheck = checkRateLimit(`helpful:${clientIp}:${id}`, 2, 60 * 60 * 1000);
+      if (!rateCheck.allowed) {
+        return NextResponse.json(
+          { error: 'Already marked as helpful' },
+          { status: 429 }
+        );
+      }
       const updated = await prisma.review.update({
         where: { id },
         data: { helpfulCount: { increment: 1 } },

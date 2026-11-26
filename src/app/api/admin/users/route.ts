@@ -38,9 +38,12 @@ export async function POST(req: Request) {
 
     const callerRole = (auth.session?.user as any)?.role;
 
-    const { name, email, phone, role = 'ADMIN', password = 'Admin@123' } = await req.json();
-    if (!name || !email) {
-      return NextResponse.json({ error: 'Name and email are required' }, { status: 400 });
+    const { name, email, phone, role = 'ADMIN', password } = await req.json();
+    if (!name || !email || !password || typeof password !== 'string' || password.length < 8) {
+      return NextResponse.json(
+        { error: 'Name, email, and a strong password (min 8 chars) are required' },
+        { status: 400 }
+      );
     }
 
     // Privilege Escalation Prevention: Only SUPER_ADMIN can create SUPER_ADMIN accounts
@@ -85,10 +88,17 @@ export async function PATCH(req: Request) {
     const callerRole = (auth.session?.user as any)?.role;
     const { id, role, isActive } = await req.json();
 
-    // Privilege Escalation Prevention: Only SUPER_ADMIN can promote to SUPER_ADMIN
-    if (role === 'SUPER_ADMIN' && callerRole !== 'SUPER_ADMIN') {
+    // Privilege Escalation Prevention: Only SUPER_ADMIN can promote to or modify SUPER_ADMIN
+    const targetUser = await prisma.user.findUnique({ where: { id } });
+    if (!targetUser) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    }
+    if (
+      (role === 'SUPER_ADMIN' || targetUser.role === 'SUPER_ADMIN') &&
+      callerRole !== 'SUPER_ADMIN'
+    ) {
       return NextResponse.json(
-        { error: 'Only SUPER_ADMIN can promote users to SUPER_ADMIN' },
+        { error: 'Only SUPER_ADMIN can promote or modify SUPER_ADMIN accounts' },
         { status: 403 }
       );
     }

@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { timingSafeCompare } from '@/lib/security';
 
 export async function POST(req: Request) {
   try {
@@ -9,7 +10,7 @@ export async function POST(req: Request) {
     const authHeader =
       req.headers.get('x-webhook-secret') || req.headers.get('x-fawry-secret');
 
-    if (authHeader !== webhookSecret) {
+    if (!timingSafeCompare(authHeader, webhookSecret)) {
       return NextResponse.json(
         { error: 'Invalid or missing webhook signature' },
         { status: 401 }
@@ -17,12 +18,22 @@ export async function POST(req: Request) {
     }
 
     const { paymentRef, orderNumber, status = 'PAID' } = await req.json();
+    if (!paymentRef && !orderNumber) {
+      return NextResponse.json(
+        { error: 'paymentRef or orderNumber is required' },
+        { status: 400 }
+      );
+    }
 
     const order = await prisma.order.findFirst({
       where: {
         OR: [
-          ...(paymentRef ? [{ paymentRef }] : []),
-          ...(orderNumber ? [{ orderNumber }] : []),
+          ...(typeof paymentRef === 'string' && paymentRef.trim()
+            ? [{ paymentRef: paymentRef.trim() }]
+            : []),
+          ...(typeof orderNumber === 'string' && orderNumber.trim()
+            ? [{ orderNumber: orderNumber.trim() }]
+            : []),
         ],
       },
     });

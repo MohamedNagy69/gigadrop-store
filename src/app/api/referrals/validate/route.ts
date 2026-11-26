@@ -1,9 +1,19 @@
 export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { checkRateLimit, getClientIp } from '@/lib/security';
 
 export async function POST(req: Request) {
   try {
+    const clientIp = getClientIp(req);
+    const rateCheck = checkRateLimit(`referral_validate:${clientIp}`, 15, 60 * 1000);
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: 'عدد محاولات التحقق كبير جداً، يرجى الانتظار دقيقة (Rate limit exceeded)' },
+        { status: 429 }
+      );
+    }
+
     const { code, subtotal = 0 } = await req.json();
     if (!code) {
       return NextResponse.json({ error: 'Referral code is required' }, { status: 400 });

@@ -29,11 +29,25 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
+    const numericValue = parseFloat(String(value));
+    if (isNaN(numericValue) || numericValue <= 0) {
+      return NextResponse.json(
+        { error: 'Discount value must be greater than 0' },
+        { status: 400 }
+      );
+    }
+    if (discountType === 'PERCENTAGE' && numericValue > 100) {
+      return NextResponse.json(
+        { error: 'Percentage discount cannot exceed 100%' },
+        { status: 400 }
+      );
+    }
+
     const promo = await prisma.promoCode.create({
       data: {
         code: code.trim().toUpperCase(),
         discountType,
-        value: parseFloat(String(value)),
+        value: numericValue,
         maxUses: maxUses ? parseInt(String(maxUses), 10) : null,
         expiresAt: expiresAt ? new Date(expiresAt) : null,
         isActive: isActive !== undefined ? Boolean(isActive) : true,

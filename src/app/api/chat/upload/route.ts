@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { mkdir, writeFile } from 'fs/promises';
 import path from 'path';
+import { checkRateLimit, verifyImageMagicBytes } from '@/lib/security';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB max
 const ALLOWED_MIME_TYPES = [
@@ -22,6 +23,14 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { error: 'يرجى تسجيل الدخول لرفع الصور (Unauthorized)' },
         { status: 401 }
+      );
+    }
+
+    const rateCheck = checkRateLimit(`chat_upload:${sessionUser.id}`, 15, 60 * 1000);
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: 'عدد الصور المرفوعة كبير جداً، يرجى الانتظار دقيقة (Rate limit exceeded)' },
+        { status: 429 }
       );
     }
 
@@ -69,6 +78,15 @@ export async function POST(req: Request) {
 
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
+
+    // Binary Magic-Byte Signature Verification (Prevent MIME-spoofing & polyglot script files)
+    const magicCheck = verifyImageMagicBytes(buffer);
+    if (!magicCheck.valid) {
+      return NextResponse.json(
+        { error: 'محتوى الملف غير صالح ولا يطابق صورة حقيقية (Invalid image file signature)' },
+        { status: 400 }
+      );
+    }
 
     const safeBaseName = path
       .basename(originalName, ext)

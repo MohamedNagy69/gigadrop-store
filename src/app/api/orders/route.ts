@@ -127,8 +127,8 @@ export async function POST(req: Request) {
       );
     }
 
-    // Force authenticated user's ID if logged in to prevent account spoofing
-    const verifiedUserId = sessionUserId || userId || null;
+    // Derive user ID strictly from server session to prevent unauthenticated account spoofing
+    const verifiedUserId = sessionUserId || null;
 
     const rateSetting = await prisma.siteSetting.findUnique({
       where: { key: 'ratePerGB' },
@@ -168,8 +168,8 @@ export async function POST(req: Request) {
       }
     }
 
-    // Check Referral Code (Only if Admin enabled referralProgramEnabled)
-    if (referralCode) {
+    // Check Referral Code (Only if Admin enabled referralProgramEnabled and no promo code already applied)
+    if (referralCode && discount === 0) {
       const refSettings = await prisma.siteSetting.findMany({
         where: { key: { in: ['referralProgramEnabled', 'referralDiscountPercent'] } },
       });
@@ -179,13 +179,22 @@ export async function POST(req: Request) {
       });
 
       const isReferralEnabled = refMap.referralProgramEnabled !== 'false';
-      const refPercent = parseFloat(refMap.referralDiscountPercent || '15') || 15;
+      const refPercent = Math.min(
+        100,
+        Math.max(0, parseFloat(refMap.referralDiscountPercent || '15') || 15)
+      );
 
       if (isReferralEnabled) {
         const referrer = await prisma.user.findUnique({
           where: { referralCode: referralCode.trim().toUpperCase() },
         });
-        if (referrer) {
+        // Prevent self-referral abuse (cannot use own referral code)
+        const isSelfReferral =
+          referrer &&
+          ((verifiedUserId && referrer.id === verifiedUserId) ||
+            referrer.email.toLowerCase() === cleanEmail);
+
+        if (referrer && !isSelfReferral) {
           const refDiscount = Number(((subtotal * refPercent) / 100).toFixed(2));
           discount += refDiscount;
           await prisma.referral.create({
@@ -229,7 +238,7 @@ export async function POST(req: Request) {
     } else if (
       ['VODAFONE_CASH', 'ORANGE_MONEY', 'ETISALAT_CASH', 'WE_PAY'].includes(paymentMethod)
     ) {
-      paymentStatus = 'PAID';
+      paymentStatus = 'AWAITING_PAYMENT';
       paymentRef = `WLT-${Math.floor(10000000 + Math.random() * 90000000)}`;
     } else if (paymentMethod === 'INSTAPAY') {
       paymentStatus = 'AWAITING_PAYMENT';
@@ -259,7 +268,7 @@ export async function POST(req: Request) {
         paymentMethod,
         paymentStatus,
         paymentRef,
-        paidAt: paymentStatus === 'PAID' ? new Date() : null,
+        paidAt: null,
         customerName: customerName.trim().slice(0, 100),
         phone: sanitizePhone(phone),
         email: cleanEmail,

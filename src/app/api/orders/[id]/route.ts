@@ -3,12 +3,22 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { checkRateLimit, getClientIp, verifyPhoneOwnership } from '@/lib/security';
 
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const clientIp = getClientIp(req);
+    const rateCheck = checkRateLimit(`order_detail:${clientIp}`, 30, 60 * 1000);
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: 'عدد الطلبات كبير جداً، يرجى الانتظار قليلاً (Rate limit exceeded)' },
+        { status: 429 }
+      );
+    }
+
     const { id } = await params;
     const session = await getServerSession(authOptions);
     const sessionUser = session?.user as any;
@@ -49,9 +59,7 @@ export async function GET(
     const { searchParams } = new URL(req.url);
     const phoneParam = searchParams.get('phone')?.trim();
     const isGuestVerified =
-      !order.userId &&
-      phoneParam &&
-      (order.phone === phoneParam || order.phone.endsWith(phoneParam));
+      !order.userId && verifyPhoneOwnership(order.phone, phoneParam);
 
     if (!isAdmin && !isOwner && !isGuestVerified) {
       return NextResponse.json(

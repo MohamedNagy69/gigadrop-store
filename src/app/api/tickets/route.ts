@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { checkRateLimit, isSafeMediaUrl } from '@/lib/security';
 
 export async function GET(req: Request) {
   try {
@@ -73,6 +74,14 @@ export async function POST(req: Request) {
       );
     }
 
+    const rateCheck = checkRateLimit(`ticket_create:${sessionUser.id}`, 30, 60 * 1000);
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: 'عدد الرسائل كبير جداً، يرجى الانتظار لحظات (Rate limit exceeded)' },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json();
     const {
       userId,
@@ -86,7 +95,11 @@ export async function POST(req: Request) {
       replyToText,
     } = body;
 
-    const trimmedMsg = (message || '').trim();
+    if (mediaUrl && !isSafeMediaUrl(mediaUrl)) {
+      return NextResponse.json({ error: 'Invalid media attachment URL' }, { status: 400 });
+    }
+
+    const trimmedMsg = (message || '').trim().slice(0, 4000);
     if (!trimmedMsg && !mediaUrl) {
       return NextResponse.json(
         { error: 'Message or media attachment is required' },

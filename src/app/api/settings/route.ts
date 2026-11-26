@@ -32,13 +32,58 @@ export async function PUT(req: Request) {
     if (!auth.authorized) return auth.response;
 
     const body = await req.json();
-    const entries = Object.entries(body);
+    const ALLOWED_KEYS = [
+      'siteName',
+      'storeName',
+      'ratePerGB',
+      'minOrderGB',
+      'serviceFee',
+      'currency',
+      'referralProgramEnabled',
+      'referralDiscountPercent',
+      'bulkDiscountPercent',
+      'whatsappNumber',
+      'instapayHandle',
+      'walletNumber',
+    ];
+
+    if (body.ratePerGB !== undefined) {
+      const rate = parseFloat(String(body.ratePerGB));
+      if (isNaN(rate) || rate <= 0 || rate > 1000) {
+        return NextResponse.json(
+          { error: 'ratePerGB must be between 0.01 and 1000' },
+          { status: 400 }
+        );
+      }
+    }
+
+    if (body.referralDiscountPercent !== undefined) {
+      const pct = parseFloat(String(body.referralDiscountPercent));
+      if (isNaN(pct) || pct < 0 || pct > 100) {
+        return NextResponse.json(
+          { error: 'referralDiscountPercent must be between 0 and 100' },
+          { status: 400 }
+        );
+      }
+    }
+
+    if (body.bulkDiscountPercent !== undefined) {
+      const pct = parseFloat(String(body.bulkDiscountPercent));
+      if (isNaN(pct) || pct < 0 || pct > 100) {
+        return NextResponse.json(
+          { error: 'bulkDiscountPercent must be between 0 and 100' },
+          { status: 400 }
+        );
+      }
+    }
+
+    const entries = Object.entries(body).filter(([key]) => ALLOWED_KEYS.includes(key));
 
     for (const [key, value] of entries) {
       await prisma.siteSetting.upsert({
         where: { key },
-        update: { value: String(value) },
-        create: { key, value: String(value) },
+        update: { value: String(value).slice(0, 500) },
+        create: { key, value: String(value).slice(0, 500) },
       });
     }
 

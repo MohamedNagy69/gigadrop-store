@@ -4,6 +4,7 @@ import GoogleProvider from 'next-auth/providers/google';
 import FacebookProvider from 'next-auth/providers/facebook';
 import bcrypt from 'bcryptjs';
 import { prisma } from './prisma';
+import { checkRateLimit } from './security';
 
 export const authOptions: NextAuthOptions = {
   session: {
@@ -25,6 +26,13 @@ export const authOptions: NextAuthOptions = {
           throw new Error('Please enter your email and password');
         }
         const normalizedEmail = credentials.email.toLowerCase().trim();
+
+        // Brute-Force Protection: Max 8 login attempts per email per 15 minutes
+        const rateCheck = checkRateLimit(`login:${normalizedEmail}`, 8, 15 * 60 * 1000);
+        if (!rateCheck.allowed) {
+          throw new Error('Too many login attempts. Please wait 15 minutes and try again.');
+        }
+
         let user: any = null;
         try {
           user = await prisma.user.findUnique({

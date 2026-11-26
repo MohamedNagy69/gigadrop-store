@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { mkdir, writeFile } from 'fs/promises';
 import path from 'path';
 import { requireAdminSession } from '@/lib/adminGuard';
-import { isValidHttpUrl } from '@/lib/security';
+import { checkRateLimit, getClientIp, isValidHttpUrl, verifyImageMagicBytes } from '@/lib/security';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB max
 const ALLOWED_MIME_TYPES = [
@@ -18,6 +18,15 @@ export async function POST(req: Request) {
   try {
     const auth = await requireAdminSession();
     if (!auth.authorized) return auth.response;
+
+    const clientIp = getClientIp(req);
+    const rateCheck = checkRateLimit(`admin_upload:${clientIp}`, 30, 60 * 1000);
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: 'عدد عمليات الرفع كبير جداً، يرجى الانتظار قليلاً (Rate limit exceeded)' },
+        { status: 429 }
+      );
+    }
 
     const contentType = req.headers.get('content-type') || '';
 
@@ -51,6 +60,15 @@ export async function POST(req: Request) {
 
       const bytes = await file.arrayBuffer();
       const buffer = Buffer.from(bytes);
+
+      // 3. Binary Magic-Byte Signature Verification (Prevent MIME-spoofing & polyglot uploads)
+      const magicCheck = verifyImageMagicBytes(buffer);
+      if (!magicCheck.valid) {
+        return NextResponse.json(
+          { error: 'محتوى الملف غير صالح أو تالف ولا يطابق صيغة صورة حقيقية (Invalid image file signature)' },
+          { status: 400 }
+        );
+      }
 
       // Clean filename and keep safe extension
       const originalName = file.name || 'cover.jpg';

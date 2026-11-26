@@ -1,18 +1,27 @@
 export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { checkRateLimit, getClientIp } from '@/lib/security';
 
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ orderId: string }> }
 ) {
   try {
+    const clientIp = getClientIp(req);
+    const rateCheck = checkRateLimit(`payment_status:${clientIp}`, 30, 60 * 1000);
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: 'Too many status requests, please wait a moment' },
+        { status: 429 }
+      );
+    }
+
     const { orderId } = await params;
     const order = await prisma.order.findFirst({
       where: {
         OR: [{ id: orderId }, { orderNumber: orderId }],
       },
-      include: { payments: true },
     });
 
     if (!order) {
@@ -24,9 +33,7 @@ export async function GET(
       orderNumber: order.orderNumber,
       paymentMethod: order.paymentMethod,
       paymentStatus: order.paymentStatus,
-      paymentRef: order.paymentRef,
       paidAt: order.paidAt,
-      payments: order.payments,
     });
   } catch (error) {
     return NextResponse.json({ error: 'Failed to check payment status' }, { status: 500 });
