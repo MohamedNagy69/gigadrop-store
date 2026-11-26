@@ -23,18 +23,36 @@ export async function proxy(req: NextRequest) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
-  // 0b. CSRF Origin Validation for state-changing API requests (excluding external webhooks)
+  // 0b. CSRF Origin Validation for state-changing API requests
+  // (Exempts /api/auth/* which uses NextAuth CSRF tokens, and external signed webhooks)
   if (
     pathname.startsWith('/api/') &&
+    !pathname.startsWith('/api/auth/') &&
     ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) &&
     !pathname.endsWith('/webhook')
   ) {
     const origin = req.headers.get('origin');
     const host = req.headers.get('host');
-    if (origin && host) {
+    const forwardedHost = req.headers.get('x-forwarded-host');
+    if (origin && (host || forwardedHost)) {
       try {
         const originHost = new URL(origin).host;
-        if (originHost !== host) {
+        const allowedHosts = new Set<string>();
+        if (host) allowedHosts.add(host);
+        if (forwardedHost) {
+          forwardedHost.split(',').forEach((h) => allowedHosts.add(h.trim()));
+        }
+        if (process.env.NEXTAUTH_URL) {
+          try {
+            allowedHosts.add(new URL(process.env.NEXTAUTH_URL).host);
+          } catch {}
+        }
+        if (process.env.NEXT_PUBLIC_APP_URL) {
+          try {
+            allowedHosts.add(new URL(process.env.NEXT_PUBLIC_APP_URL).host);
+          } catch {}
+        }
+        if (allowedHosts.size > 0 && !allowedHosts.has(originHost)) {
           return NextResponse.json(
             { error: 'Forbidden: Cross-origin CSRF check failed' },
             { status: 403 }
@@ -49,7 +67,11 @@ export async function proxy(req: NextRequest) {
     }
   }
 
-  const token = await getToken({ req, secret });
+  // Support both HTTP and HTTPS (__Secure-) session cookies behind reverse proxies
+  const token =
+    (await getToken({ req, secret })) ||
+    (await getToken({ req, secret, secureCookie: true })) ||
+    (await getToken({ req, secret, secureCookie: false }));
 
   const isAdminRole =
     token?.role === 'ADMIN' ||

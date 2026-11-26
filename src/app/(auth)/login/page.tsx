@@ -25,7 +25,7 @@ export default function LoginPage() {
     const res = await signIn('credentials', {
       redirect: false,
       email: email.trim().toLowerCase(),
-      password,
+      password: password.trim(),
     });
 
     if (res?.error) {
