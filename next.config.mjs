@@ -41,19 +41,6 @@ const nextConfig = {
   async headers() {
     return [
       {
-        source: '/uploads/:path*',
-        headers: [
-          {
-            key: 'X-Content-Type-Options',
-            value: 'nosniff',
-          },
-          {
-            key: 'Content-Security-Policy',
-            value: "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox;",
-          },
-        ],
-      },
-      {
         source: '/(.*)',
         headers: [
           {
@@ -96,6 +83,19 @@ const nextConfig = {
             key: 'Content-Security-Policy',
             value:
               "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' https:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https: ws: wss:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';",
+          },
+        ],
+      },
+      {
+        source: '/uploads/:path*',
+        headers: [
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+          {
+            key: 'Content-Security-Policy',
+            value: "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox;",
           },
         ],
       },

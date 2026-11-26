@@ -1,10 +1,13 @@
 export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { calculatePrice } from '@/lib/utils';
 import { requireAdminSession } from '@/lib/adminGuard';
 import { FALLBACK_GAMES } from '@/lib/fallbackCatalog';
 import { safePrismaQuery } from '@/lib/safePrisma';
+import { isSafeMediaUrl } from '@/lib/security';
 
 export async function GET(req: Request) {
   try {
@@ -23,8 +26,17 @@ export async function GET(req: Request) {
     const ratePerGB = rateSetting ? parseFloat((rateSetting as any).value) || 1.0 : 1.0;
 
     const whereClause: any = {};
-    if (!includeAllStatuses) {
-      whereClause.status = status;
+    if (includeAllStatuses || status !== 'ACTIVE') {
+      const session = await getServerSession(authOptions);
+      const role = (session?.user as any)?.role;
+      const isAdmin = role === 'ADMIN' || role === 'SUPER_ADMIN' || role === 'SUPPORT';
+      if (!isAdmin) {
+        whereClause.status = 'ACTIVE';
+      } else if (!includeAllStatuses) {
+        whereClause.status = status;
+      }
+    } else {
+      whereClause.status = 'ACTIVE';
     }
 
     if (search) {
@@ -172,11 +184,25 @@ export async function POST(req: Request) {
       );
     }
 
+    if (!isSafeMediaUrl(coverImage)) {
+      return NextResponse.json(
+        { error: 'Invalid coverImage URL' },
+        { status: 400 }
+      );
+    }
+
+    const parsedSize = parseFloat(String(sizeGB));
+    if (isNaN(parsedSize) || parsedSize <= 0 || parsedSize > 2000) {
+      return NextResponse.json(
+        { error: 'sizeGB must be a positive number up to 2000 GB' },
+        { status: 400 }
+      );
+    }
+
     const rateSetting = await prisma.siteSetting.findUnique({
       where: { key: 'ratePerGB' },
     });
     const ratePerGB = rateSetting ? parseFloat(rateSetting.value) || 1.0 : 1.0;
-    const parsedSize = parseFloat(String(sizeGB));
 
     const game = await prisma.game.create({
       data: {

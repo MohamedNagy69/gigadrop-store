@@ -1,7 +1,9 @@
 export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { checkRateLimit, getClientIp } from '@/lib/security';
+import { checkRateLimit, getClientIp, verifyPhoneOwnership } from '@/lib/security';
 
 export async function POST(req: Request) {
   try {
@@ -49,6 +51,25 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { error: 'No order found with this Order Number' },
         { status: 404 }
+      );
+    }
+
+    const session = await getServerSession(authOptions);
+    const sessionUser = session?.user as any;
+    const isAdmin =
+      sessionUser?.role === 'ADMIN' ||
+      sessionUser?.role === 'SUPER_ADMIN' ||
+      sessionUser?.role === 'SUPPORT';
+    const isOwner = Boolean(sessionUser?.id && order.userId === sessionUser.id);
+    const isPhoneVerified = verifyPhoneOwnership(order.phone, phone);
+
+    if (!isAdmin && !isOwner && !isPhoneVerified) {
+      return NextResponse.json(
+        {
+          error:
+            'يرجى إدخال رقم الهاتف الصحيح المسجل بالطلب للتحقق (Please enter the phone number associated with this order)',
+        },
+        { status: 403 }
       );
     }
 
