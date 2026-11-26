@@ -60,19 +60,6 @@ html.light body {
 /* ==========================================================================
    LIGHT MODE TYPOGRAPHY & TEXT COLORS
    ========================================================================== */
-.light h1,
-.light h2,
-.light h3,
-.light h4,
-.light h5,
-.light h6 {
-  color: #1A1A1A;
-}
-
-.light p {
-  color: #333333;
-}
-
 .light .text-\[var\(--text-primary\)\] {
   color: #1A1A1A !important;
 }
@@ -109,11 +96,9 @@ html.light body {
   fill: #2E7D32 !important;
 }
 
-/* Primary buttons & CTAs: #2E7D32 (deep green) with white text */
-.light button.bg-\[\#CCFF00\],
-.light button.bg-\[\#BFFF00\],
-.light a.bg-\[\#CCFF00\],
-.light a.bg-\[\#BFFF00\],
+/* Primary buttons, solid badges & CTAs: #2E7D32 (deep green) with white text */
+.light .bg-\[\#CCFF00\],
+.light .bg-\[\#BFFF00\],
 .light .btn-primary {
   background-color: #2E7D32 !important;
   color: #FFFFFF !important;
@@ -121,19 +106,17 @@ html.light body {
 }
 
 /* Button hover: #1B5E20 */
-.light button.bg-\[\#CCFF00\]:hover,
-.light button.hover\:bg-\[\#B8E600\]:hover,
-.light button.hover\:bg-\[\#CCFF00\]:hover,
-.light a.hover\:bg-\[\#B8E600\]:hover,
-.light a.hover\:bg-\[\#CCFF00\]:hover,
+.light .bg-\[\#CCFF00\]:hover,
+.light .hover\:bg-\[\#B8E600\]:hover,
+.light .hover\:bg-\[\#CCFF00\]:hover,
+.light .hover\:bg-\[\#BFFF00\]:hover,
+.light .hover\:bg-\[\#A6E600\]:hover,
 .light .group:hover .group-hover\:bg-\[\#CCFF00\] {
   background-color: #1B5E20 !important;
   color: #FFFFFF !important;
 }
 
 /* Tags/badges backgrounds: #E8F5E9 with #2E7D32 text */
-.light span.bg-\[\#CCFF00\],
-.light span.bg-\[\#BFFF00\],
 .light .tag-badge,
 .light .badge,
 .light .badge-brand,
@@ -147,6 +130,8 @@ html.light body {
 .light .bg-\[\#BFFF00\]\/20 {
   background-color: #E8F5E9 !important;
   color: #2E7D32 !important;
+  border-color: rgba(46, 125, 50, 0.25) !important;
+  box-shadow: none !important;
 }
 
 .light .border-\[\#CCFF00\],
@@ -172,6 +157,12 @@ html.light body {
 
 .light .accent-\[\#CCFF00\] {
   accent-color: #2E7D32 !important;
+}
+
+/* Preserve white text on dark image overlays in Light Mode */
+.light .drive-image-speed,
+.light .drive-image-speed * {
+  color: #FFFFFF !important;
 }
 
 /* ==========================================================================
@@ -296,6 +287,37 @@ html.light body {
   color: #2E7D32 !important;
 }
 
+/* Cart button in Navbar Light Mode */
+.light header.site-navbar .nav-cart-btn {
+  background-color: #FFFFFF !important;
+  border-color: rgba(0, 0, 0, 0.08) !important;
+  color: #1A1A1A !important;
+}
+
+.light header.site-navbar .nav-cart-btn svg {
+  color: #1A1A1A !important;
+}
+
+.light header.site-navbar .nav-cart-btn .nav-cart-count {
+  background-color: #2E7D32 !important;
+  color: #FFFFFF !important;
+}
+
+.light header.site-navbar .nav-cart-btn:hover {
+  background-color: #2E7D32 !important;
+  border-color: #2E7D32 !important;
+  color: #FFFFFF !important;
+}
+
+.light header.site-navbar .nav-cart-btn:hover svg {
+  color: #FFFFFF !important;
+}
+
+.light header.site-navbar .nav-cart-btn:hover .nav-cart-count {
+  background-color: #FFFFFF !important;
+  color: #2E7D32 !important;
+}
+
 /* ==========================================================================
    HARD DRIVE STORE SECTION IN LIGHT MODE
    Section background: #F0F7F0, Cards inside: #FFFFFF
@@ -314,7 +336,8 @@ html.light body {
    Key rule: The neon lime #BFFF00 appears ONLY inside the dark hero section
    and the dark footer.
    ========================================================================== */
-.hero-dark-section {
+.hero-dark-section,
+html.light .hero-dark-section {
   --text-primary: #FFFFFF;
   --text-secondary: rgba(255, 255, 255, 0.6);
   --text-muted: rgba(255, 255, 255, 0.45);
@@ -323,52 +346,71 @@ html.light body {
 }
 
 .hero-dark-section h1,
-.hero-dark-section h1 span.hero-title-line-1 {
+.hero-dark-section h1 span.hero-title-line-1,
+html.light .hero-dark-section h1,
+html.light .hero-dark-section h1 span.hero-title-line-1 {
   color: #FFFFFF !important;
 }
 
-.hero-dark-section h1 span.hero-title-line-2 {
+.hero-dark-section h1 span.hero-title-line-2,
+html.light .hero-dark-section h1 span.hero-title-line-2 {
   color: #BFFF00 !important;
 }
 
 .hero-dark-section p,
-.hero-dark-section .hero-subtitle-text {
+.hero-dark-section .hero-subtitle-text,
+html.light .hero-dark-section p,
+html.light .hero-dark-section .hero-subtitle-text {
   color: rgba(255, 255, 255, 0.6) !important;
 }
 
 .hero-dark-section .hero-pill-tag,
-.hero-dark-section div.bg-\[\#BFFF00\]\/10 {
+html.light .hero-dark-section .hero-pill-tag {
   background-color: rgba(191, 255, 0, 0.1) !important;
   color: #BFFF00 !important;
   border-color: rgba(191, 255, 0, 0.3) !important;
 }
 
-.hero-dark-section span.bg-\[\#BFFF00\] {
+.hero-dark-section span.bg-\[\#BFFF00\],
+html.light .hero-dark-section span.bg-\[\#BFFF00\] {
   background-color: #BFFF00 !important;
 }
 
-.hero-dark-section a.bg-\[\#BFFF00\],
-.hero-dark-section button.bg-\[\#BFFF00\] {
+.hero-dark-section .hero-cta-primary,
+html.light .hero-dark-section .hero-cta-primary {
   background-color: #BFFF00 !important;
   color: #000000 !important;
   box-shadow: 0 0 24px rgba(191, 255, 0, 0.4) !important;
 }
 
-.hero-dark-section a.bg-\[\#BFFF00\]:hover,
-.hero-dark-section button.bg-\[\#BFFF00\]:hover,
-.hero-dark-section .hover\:bg-\[\#A6E600\]:hover {
+.hero-dark-section .hero-cta-primary:hover,
+html.light .hero-dark-section .hero-cta-primary:hover {
   background-color: #A6E600 !important;
   color: #000000 !important;
 }
 
-.hero-dark-section a.text-\[\#BFFF00\],
-.hero-dark-section div.text-\[\#BFFF00\],
-.hero-dark-section span.text-\[\#BFFF00\],
-.hero-dark-section svg.text-\[\#BFFF00\] {
+.hero-dark-section .hero-cta-secondary,
+html.light .hero-dark-section .hero-cta-secondary {
+  background-color: rgba(191, 255, 0, 0.1) !important;
+  color: #BFFF00 !important;
+  border-color: rgba(191, 255, 0, 0.4) !important;
+}
+
+.hero-dark-section .hero-cta-secondary:hover,
+html.light .hero-dark-section .hero-cta-secondary:hover {
+  background-color: #BFFF00 !important;
+  color: #000000 !important;
+}
+
+.hero-dark-section .text-\[\#BFFF00\],
+.hero-dark-section .text-\[\#CCFF00\],
+html.light .hero-dark-section .text-\[\#BFFF00\],
+html.light .hero-dark-section .text-\[\#CCFF00\] {
   color: #BFFF00 !important;
 }
 
-.hero-dark-section .hero-badge-pill {
+.hero-dark-section .hero-info-pill,
+html.light .hero-dark-section .hero-info-pill {
   color: #FFFFFF !important;
   background-color: rgba(0, 0, 0, 0.4) !important;
   border-color: rgba(255, 255, 255, 0.1) !important;
@@ -376,7 +418,7 @@ html.light body {
 
 /* Footer Section */
 footer.dark-footer,
-.light footer.dark-footer {
+html.light footer.dark-footer {
   background-color: #111111 !important;
   border-top: 1px solid #222222 !important;
   --bg-primary: #111111;
@@ -387,29 +429,37 @@ footer.dark-footer,
 }
 
 footer.dark-footer span.bg-\[\#BFFF00\],
-footer.dark-footer span.bg-\[\#CCFF00\] {
+footer.dark-footer span.bg-\[\#CCFF00\],
+html.light footer.dark-footer span.bg-\[\#BFFF00\],
+html.light footer.dark-footer span.bg-\[\#CCFF00\] {
   background-color: #BFFF00 !important;
   color: #000000 !important;
 }
 
 footer.dark-footer span.text-\[\#BFFF00\],
-footer.dark-footer span.text-\[\#CCFF00\] {
+footer.dark-footer span.text-\[\#CCFF00\],
+html.light footer.dark-footer span.text-\[\#BFFF00\],
+html.light footer.dark-footer span.text-\[\#CCFF00\] {
   color: #BFFF00 !important;
 }
 
-footer.dark-footer span.text-white {
+footer.dark-footer span.text-white,
+html.light footer.dark-footer span.text-white {
   color: #FFFFFF !important;
 }
 
-footer.dark-footer p {
+footer.dark-footer p,
+html.light footer.dark-footer p {
   color: #999999 !important;
 }
 
-footer.dark-footer a {
+footer.dark-footer a,
+html.light footer.dark-footer a {
   color: #666666 !important;
 }
 
-footer.dark-footer a:hover {
+footer.dark-footer a:hover,
+html.light footer.dark-footer a:hover {
   color: #BFFF00 !important;
 }
 

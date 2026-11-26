@@ -266,7 +266,7 @@ export default function Navbar() {
                   window.location.href = '/login';
                 }}
                 title={t.signOut}
-                className="nav-icon-btn hidden lg:inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#FF4444]/40 bg-[#FF4444]/10 text-[#FF4444] transition-colors hover:bg-[#FF4444] hover:text-white"
+                className="hidden lg:inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#FF4444]/40 bg-[#FF4444]/10 text-[#FF4444] transition-colors hover:bg-[#FF4444] hover:text-white"
               >
                 <LogOut className="h-4 w-4" />
               </button>
@@ -277,11 +277,11 @@ export default function Navbar() {
               type="button"
               onClick={() => setCartOpen(true)}
               aria-label="Open Cart"
-              className="nav-icon-btn group flex h-10 items-center gap-2 rounded-full border border-[#CCFF00] bg-[#CCFF00]/10 px-3.5 sm:px-4 text-sm font-bold text-[var(--text-primary)] transition-all hover:bg-[#CCFF00] hover:text-black whitespace-nowrap shadow-sm"
+              className="nav-cart-btn group flex h-10 items-center gap-2 rounded-full border border-[#CCFF00] bg-[#CCFF00]/10 px-3.5 sm:px-4 text-sm font-bold text-[var(--text-primary)] transition-all hover:bg-[#CCFF00] hover:text-black whitespace-nowrap shadow-sm"
             >
               <ShoppingBag className="h-4 w-4 shrink-0 text-[#CCFF00] group-hover:text-black" />
               <span className="hidden md:inline">{t.cart}</span>
-              <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#CCFF00] px-1.5 text-xs font-extrabold text-black group-hover:bg-black group-hover:text-[#CCFF00]">
+              <span className="nav-cart-count flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#CCFF00] px-1.5 text-xs font-extrabold text-black group-hover:bg-black group-hover:text-[#CCFF00]">
                 {items.length}
               </span>
             </button>

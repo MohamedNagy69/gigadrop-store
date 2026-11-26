@@ -1,3 +1,9 @@
+// Constrain Rust Tokio/Rayon, libuv, and libvips thread pools BEFORE loading Next.js / Prisma
+process.env.TOKIO_WORKER_THREADS = process.env.TOKIO_WORKER_THREADS || '1';
+process.env.RAYON_NUM_THREADS = process.env.RAYON_NUM_THREADS || '1';
+process.env.UV_THREADPOOL_SIZE = process.env.UV_THREADPOOL_SIZE || '2';
+process.env.VIPS_CONCURRENCY = process.env.VIPS_CONCURRENCY || '1';
+
 const { createServer } = require('http');
 const { parse } = require('url');
 const next = require('next');

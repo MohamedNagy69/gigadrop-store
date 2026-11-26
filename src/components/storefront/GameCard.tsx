@@ -64,11 +64,11 @@ export default function GameCard({ game }: GameCardProps) {
 
         {/* Top-left Badges: Year pill + OP badge */}
         <div className="absolute left-3 top-3 flex items-center gap-1.5" dir="ltr">
-          <span className="rounded-[6px] bg-[#CCFF00] px-2.5 py-0.5 text-[11px] font-extrabold text-black">
+          <span className="tag-badge rounded-[6px] bg-[#CCFF00] px-2.5 py-0.5 text-[11px] font-extrabold text-black">
             {game.releaseYear}
           </span>
           {game.isOP && (
-            <span className="rounded-[6px] border border-[#CCFF00]/60 bg-black/80 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#CCFF00] backdrop-blur-sm">
+            <span className="tag-badge rounded-[6px] border border-[#CCFF00]/60 bg-black/80 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#CCFF00] backdrop-blur-sm">
               OP
             </span>
           )}

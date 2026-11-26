@@ -1,3 +1,10 @@
+// Constrain native thread pools (Rust Tokio/Rayon in @next/swc & Prisma, libuv, libvips)
+// to prevent OS thread exhaustion (EAGAIN / os error 11) on constrained container hosts.
+process.env.TOKIO_WORKER_THREADS = process.env.TOKIO_WORKER_THREADS || '1';
+process.env.RAYON_NUM_THREADS = process.env.RAYON_NUM_THREADS || '1';
+process.env.UV_THREADPOOL_SIZE = process.env.UV_THREADPOOL_SIZE || '1';
+process.env.VIPS_CONCURRENCY = process.env.VIPS_CONCURRENCY || '1';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
@@ -19,9 +26,17 @@ const nextConfig = {
     ],
   },
   transpilePackages: ['three'],
+  turbopack: {},
   experimental: {
     workerThreads: false,
     cpus: 1,
+    webpackBuildWorker: false,
+    parallelServerCompiles: false,
+    parallelServerBuildTraces: false,
+  },
+  webpack: (config) => {
+    config.parallelism = 1;
+    return config;
   },
   async headers() {
     return [

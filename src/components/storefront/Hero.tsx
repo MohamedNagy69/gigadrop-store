@@ -172,13 +172,13 @@ export default function Hero() {
             <div className="mt-4 sm:mt-5 flex flex-wrap items-center gap-2 sm:gap-3">
               
               {/* Hard Drive Options Badge */}
-              <div className="hero-badge-pill inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-white backdrop-blur-md shadow-sm transition-all hover:border-[#BFFF00]/40">
+              <div className="hero-badge-pill hero-info-pill inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-white backdrop-blur-md shadow-sm transition-all hover:border-[#BFFF00]/40">
                 <HardDrive className="h-3.5 w-3.5 text-[#BFFF00] shrink-0" />
                 <span>{isAr ? 'شراء هارد جديد أو التحميل على هاردك' : 'Buy New Hard Drive or Load on Yours'}</span>
               </div>
 
               {/* Cash on Delivery Badge */}
-              <div className="hero-badge-pill inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-white backdrop-blur-md shadow-sm transition-all hover:border-[#BFFF00]/40">
+              <div className="hero-badge-pill hero-info-pill inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-white backdrop-blur-md shadow-sm transition-all hover:border-[#BFFF00]/40">
                 <ShieldCheck className="h-3.5 w-3.5 text-[#BFFF00] shrink-0" />
                 <span>{t.badgeCashOnDelivery}</span>
               </div>
@@ -187,7 +187,7 @@ export default function Hero() {
               <a
                 ref={magneticBtnRef}
                 href="#library"
-                className="hero-badge-pill group relative inline-flex h-9 sm:h-10 items-center gap-2 rounded-full bg-[#BFFF00] px-4 sm:px-5 text-xs sm:text-sm font-black text-black shadow-[0_0_24px_rgba(191,255,0,0.4)] transition-all hover:scale-105 hover:bg-[#A6E600]"
+                className="hero-badge-pill hero-cta-primary group relative inline-flex h-9 sm:h-10 items-center gap-2 rounded-full bg-[#BFFF00] px-4 sm:px-5 text-xs sm:text-sm font-black text-black shadow-[0_0_24px_rgba(191,255,0,0.4)] transition-all hover:scale-105 hover:bg-[#A6E600]"
               >
                 <Gamepad2 className="h-4 w-4 transition-transform group-hover:rotate-12" />
                 <span>{t.browseLibraryBtn}</span>
@@ -201,7 +201,7 @@ export default function Hero() {
               {/* Hard Drive Store CTA Button */}
               <a
                 href="#hard-drives"
-                className="hero-badge-pill group relative inline-flex h-9 sm:h-10 items-center gap-2 rounded-full border border-[#BFFF00]/40 bg-[#BFFF00]/10 px-3.5 sm:px-4 text-xs sm:text-sm font-black text-[#BFFF00] hover:bg-[#BFFF00] hover:text-black transition-all hover:scale-105"
+                className="hero-badge-pill hero-cta-secondary group relative inline-flex h-9 sm:h-10 items-center gap-2 rounded-full border border-[#BFFF00]/40 bg-[#BFFF00]/10 px-3.5 sm:px-4 text-xs sm:text-sm font-black text-[#BFFF00] hover:bg-[#BFFF00] hover:text-black transition-all hover:scale-105"
               >
                 <HardDrive className="h-3.5 w-3.5" />
                 <span>{isAr ? 'متجر الهاردات' : 'Hard Drives Store'}</span>
@@ -234,10 +234,10 @@ export default function Hero() {
         aria-label="Scroll down to game library"
         className="hidden lg:flex absolute bottom-5 left-1/2 -translate-x-1/2 flex-col items-center gap-1.5 opacity-70 hover:opacity-100 transition-opacity z-20 group"
       >
-        <span className="text-[10px] font-black uppercase tracking-[0.22em] text-[#CCFF00] drop-shadow-[0_0_8px_rgba(204,255,0,0.4)]">
+        <span className="text-[10px] font-black uppercase tracking-[0.22em] text-[#BFFF00] drop-shadow-[0_0_8px_rgba(191,255,0,0.4)]">
           {isAr ? 'مرر للأسفل' : 'SCROLL'}
         </span>
-        <ChevronDown className="h-4 w-4 text-[#CCFF00] transition-transform duration-300 group-hover:translate-y-1 animate-bounce" />
+        <ChevronDown className="h-4 w-4 text-[#BFFF00] transition-transform duration-300 group-hover:translate-y-1 animate-bounce" />
       </a>
     </section>
   );
