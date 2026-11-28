@@ -3,11 +3,14 @@ import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
 import { generateReferralCode } from '@/lib/utils';
-import { requireAdminSession } from '@/lib/adminGuard';
+import { requireStrictAdminSession } from '@/lib/adminGuard';
+import { isValidEmail } from '@/lib/security';
+
+const ALLOWED_ADMIN_ROLES = ['ADMIN', 'SUPER_ADMIN', 'SUPPORT'];
 
 export async function GET() {
   try {
-    const auth = await requireAdminSession();
+    const auth = await requireStrictAdminSession();
     if (!auth.authorized) return auth.response;
 
     const admins = await prisma.user.findMany({
@@ -33,7 +36,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const auth = await requireAdminSession();
+    const auth = await requireStrictAdminSession();
     if (!auth.authorized) return auth.response;
 
     const callerRole = (auth.session?.user as any)?.role;
@@ -46,10 +49,19 @@ export async function POST(req: Request) {
       );
     }
 
-    // Privilege Escalation Prevention: Only SUPER_ADMIN can create SUPER_ADMIN accounts
-    if (role === 'SUPER_ADMIN' && callerRole !== 'SUPER_ADMIN') {
+    const cleanEmail = String(email).toLowerCase().trim();
+    if (!isValidEmail(cleanEmail)) {
+      return NextResponse.json({ error: 'Invalid email address' }, { status: 400 });
+    }
+
+    if (!ALLOWED_ADMIN_ROLES.includes(role)) {
+      return NextResponse.json({ error: 'Invalid role specified' }, { status: 400 });
+    }
+
+    // Privilege Escalation Prevention: Only SUPER_ADMIN can create SUPER_ADMIN or ADMIN accounts
+    if ((role === 'SUPER_ADMIN' || role === 'ADMIN') && callerRole !== 'SUPER_ADMIN') {
       return NextResponse.json(
-        { error: 'Only SUPER_ADMIN can create SUPER_ADMIN accounts' },
+        { error: 'Only SUPER_ADMIN can create ADMIN or SUPER_ADMIN accounts' },
         { status: 403 }
       );
     }
@@ -57,9 +69,9 @@ export async function POST(req: Request) {
     const hashedPassword = await bcrypt.hash(password, 10);
     const admin = await prisma.user.create({
       data: {
-        name,
-        email: email.toLowerCase().trim(),
-        phone: phone || null,
+        name: String(name).trim().slice(0, 100),
+        email: cleanEmail,
+        phone: phone ? String(phone).trim().slice(0, 25) : null,
         password: hashedPassword,
         role,
         referralCode: generateReferralCode(name),
@@ -82,17 +94,38 @@ export async function POST(req: Request) {
 
 export async function PATCH(req: Request) {
   try {
-    const auth = await requireAdminSession();
+    const auth = await requireStrictAdminSession();
     if (!auth.authorized) return auth.response;
 
-    const callerRole = (auth.session?.user as any)?.role;
+    const callerUser = auth.session?.user as any;
+    const callerRole = callerUser?.role;
+    const callerId = callerUser?.id;
     const { id, role, isActive } = await req.json();
 
-    // Privilege Escalation Prevention: Only SUPER_ADMIN can promote to or modify SUPER_ADMIN
+    if (!id || typeof id !== 'string') {
+      return NextResponse.json({ error: 'User id is required' }, { status: 400 });
+    }
+
+    if (role && !ALLOWED_ADMIN_ROLES.includes(role)) {
+      return NextResponse.json({ error: 'Invalid role specified' }, { status: 400 });
+    }
+
+    // Prevent self-lockout (cannot deactivate or demote own account)
+    if (id === callerId) {
+      if (isActive === false || (role && role !== callerRole)) {
+        return NextResponse.json(
+          { error: 'Cannot deactivate or demote your own active admin session' },
+          { status: 400 }
+        );
+      }
+    }
+
     const targetUser = await prisma.user.findUnique({ where: { id } });
     if (!targetUser) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
+
+    // Privilege Escalation Prevention: Only SUPER_ADMIN can promote to or modify SUPER_ADMIN
     if (
       (role === 'SUPER_ADMIN' || targetUser.role === 'SUPER_ADMIN') &&
       callerRole !== 'SUPER_ADMIN'

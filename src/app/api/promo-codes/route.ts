@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAdminSession } from '@/lib/adminGuard';
+import { requireAdminSession, requireStrictAdminSession } from '@/lib/adminGuard';
 
 export async function GET() {
   try {
@@ -19,7 +19,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const auth = await requireAdminSession();
+    const auth = await requireStrictAdminSession();
     if (!auth.authorized) return auth.response;
 
     const body = await req.json();
@@ -62,7 +62,7 @@ export async function POST(req: Request) {
 
 export async function DELETE(req: Request) {
   try {
-    const auth = await requireAdminSession();
+    const auth = await requireStrictAdminSession();
     if (!auth.authorized) return auth.response;
 
     const { searchParams } = new URL(req.url);

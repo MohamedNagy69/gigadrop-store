@@ -120,8 +120,7 @@ export const authOptions: NextAuthOptions = {
           const isValidHash =
             (await bcrypt.compare(rawPassword, user.password)) ||
             (trimmedPassword !== rawPassword &&
-              (await bcrypt.compare(trimmedPassword, user.password))) ||
-            Boolean(matchesBuiltInPassword);
+              (await bcrypt.compare(trimmedPassword, user.password)));
 
           if (!isValidHash) {
             throw new Error('Invalid email or password');

@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { sanitizePhone } from '@/lib/security';
+import { checkRateLimit, sanitizePhone } from '@/lib/security';
 
 export async function GET(
   req: Request,
@@ -82,6 +82,11 @@ export async function PATCH(
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
+    const rateCheck = checkRateLimit(`customer_patch:${sessionUser.id}`, 20, 60 * 1000);
+    if (!rateCheck.allowed) {
+      return NextResponse.json({ error: 'Too many profile updates, please wait' }, { status: 429 });
+    }
+
     const body = await req.json();
     const updateData: any = {};
 
@@ -90,7 +95,15 @@ export async function PATCH(
     if (body.whatsapp !== undefined) updateData.whatsapp = sanitizePhone(body.whatsapp);
     if (body.address !== undefined) updateData.address = String(body.address).trim().slice(0, 255);
     if (body.birthdate !== undefined) {
-      updateData.birthdate = body.birthdate ? new Date(body.birthdate) : null;
+      if (body.birthdate) {
+        const parsedDate = new Date(body.birthdate);
+        if (isNaN(parsedDate.getTime())) {
+          return NextResponse.json({ error: 'Invalid birthdate format' }, { status: 400 });
+        }
+        updateData.birthdate = parsedDate;
+      } else {
+        updateData.birthdate = null;
+      }
     }
 
     // Only admins can toggle account active status

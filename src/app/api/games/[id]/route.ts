@@ -1,10 +1,13 @@
 export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { calculatePrice } from '@/lib/utils';
-import { requireAdminSession } from '@/lib/adminGuard';
+import { requireStrictAdminSession } from '@/lib/adminGuard';
 import { FALLBACK_GAMES } from '@/lib/fallbackCatalog';
 import { safePrismaQuery } from '@/lib/safePrisma';
+import { isSafeMediaUrl, isValidHttpUrl } from '@/lib/security';
 
 export async function GET(
   req: Request,
@@ -72,6 +75,16 @@ export async function GET(
         });
       }
       return NextResponse.json({ error: 'Game not found' }, { status: 404 });
+    }
+
+    // Prevent unauthenticated access to DRAFT or ARCHIVED games
+    if (game.status && game.status !== 'ACTIVE') {
+      const session = await getServerSession(authOptions);
+      const role = (session?.user as any)?.role;
+      const isAdmin = role === 'ADMIN' || role === 'SUPER_ADMIN' || role === 'SUPPORT';
+      if (!isAdmin) {
+        return NextResponse.json({ error: 'Game not found' }, { status: 404 });
+      }
     }
 
     const genresArray: string[] = Array.isArray(game.genre)
@@ -156,25 +169,39 @@ export async function PUT(
 ) {
   try {
     const { id } = await params;
-    const auth = await requireAdminSession();
+    const auth = await requireStrictAdminSession();
     if (!auth.authorized) return auth.response;
 
     const body = await req.json();
+
+    if (body.coverImage !== undefined && !isSafeMediaUrl(body.coverImage)) {
+      return NextResponse.json({ error: 'Invalid coverImage URL' }, { status: 400 });
+    }
+    if (body.trailerUrl && !isValidHttpUrl(body.trailerUrl)) {
+      return NextResponse.json({ error: 'Invalid trailerUrl' }, { status: 400 });
+    }
+
+    const sizeGB = body.sizeGB !== undefined ? parseFloat(String(body.sizeGB)) : undefined;
+    if (sizeGB !== undefined && (isNaN(sizeGB) || sizeGB <= 0 || sizeGB > 2000)) {
+      return NextResponse.json(
+        { error: 'sizeGB must be a positive number up to 2000 GB' },
+        { status: 400 }
+      );
+    }
+
     const rateSetting = await prisma.siteSetting.findUnique({
       where: { key: 'ratePerGB' },
     });
     const ratePerGB = rateSetting ? parseFloat(rateSetting.value) || 1.0 : 1.0;
 
-    const sizeGB = body.sizeGB !== undefined ? parseFloat(String(body.sizeGB)) : undefined;
-
     const updated = await prisma.game.update({
       where: { id },
       data: {
-        ...(body.name !== undefined && { name: body.name }),
-        ...(body.description !== undefined && { description: body.description }),
+        ...(body.name !== undefined && { name: String(body.name).trim().slice(0, 200) }),
+        ...(body.description !== undefined && { description: String(body.description).slice(0, 5000) }),
         ...(body.genre !== undefined && { genre: body.genre }),
         ...(body.coverImage !== undefined && { coverImage: body.coverImage }),
-        ...(body.trailerUrl !== undefined && { trailerUrl: body.trailerUrl }),
+        ...(body.trailerUrl !== undefined && { trailerUrl: body.trailerUrl || null }),
         ...(sizeGB !== undefined && {
           sizeGB,
           price: calculatePrice(sizeGB, ratePerGB),
@@ -201,7 +228,7 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
-    const auth = await requireAdminSession();
+    const auth = await requireStrictAdminSession();
     if (!auth.authorized) return auth.response;
 
     await prisma.game.delete({

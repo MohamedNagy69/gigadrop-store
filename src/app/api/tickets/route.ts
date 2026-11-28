@@ -112,6 +112,18 @@ export async function POST(req: Request) {
     const isCustomer = sessionUser.role === 'CUSTOMER';
     const targetUserId = isCustomer ? sessionUser.id : userId || sessionUser.id;
 
+    // Second-Order IDOR Protection: Verify orderId belongs to targetUserId before linking
+    let verifiedOrderId: string | null = null;
+    if (orderId && typeof orderId === 'string') {
+      const orderRecord = await prisma.order.findUnique({
+        where: { id: orderId },
+        select: { id: true, userId: true },
+      });
+      if (orderRecord && (!isCustomer || orderRecord.userId === targetUserId)) {
+        verifiedOrderId = orderRecord.id;
+      }
+    }
+
     const formattedMessage =
       replyToText && replyToText.trim()
         ? `[[QUOTE:${replyToSender || 'Message'}|${replyToText.trim()}]]\n${finalMessage}`
@@ -139,7 +151,7 @@ export async function POST(req: Request) {
         where: { id: existingTicket.id },
         data: {
           updatedAt: new Date(),
-          ...(orderId && { orderId }),
+          ...(verifiedOrderId && { orderId: verifiedOrderId }),
         },
         include: {
           user: {
@@ -161,7 +173,7 @@ export async function POST(req: Request) {
     const ticket = await prisma.ticket.create({
       data: {
         userId: targetUserId,
-        orderId: orderId || null,
+        orderId: verifiedOrderId,
         subject: subject?.trim() || `${sessionUser.name || 'عميل'}`,
         priority,
         status: 'OPEN',

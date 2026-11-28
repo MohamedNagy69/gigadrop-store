@@ -1,20 +1,20 @@
 export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireAdminSession } from '@/lib/adminGuard';
+import { requireStrictAdminSession } from '@/lib/adminGuard';
 import { FALLBACK_GAMES } from '@/lib/fallbackCatalog';
+import { timingSafeCompare } from '@/lib/security';
 
 export async function POST(req: Request) {
   try {
-    const auth = await requireAdminSession();
+    const auth = await requireStrictAdminSession();
     if (!auth.authorized) {
-      // Only allow unauthenticated seed if explicitly configured with ADMIN_SEED_SECRET or in local development
       const seedSecret = req.headers.get('x-seed-secret');
       const isAllowedSecret =
-        process.env.ADMIN_SEED_SECRET && seedSecret === process.env.ADMIN_SEED_SECRET;
-      const isDevBootstrap = process.env.NODE_ENV === 'development';
+        Boolean(process.env.ADMIN_SEED_SECRET) &&
+        timingSafeCompare(seedSecret, process.env.ADMIN_SEED_SECRET);
 
-      if (!isAllowedSecret && !isDevBootstrap) {
+      if (!isAllowedSecret) {
         return auth.response;
       }
     }

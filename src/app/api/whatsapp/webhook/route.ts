@@ -7,7 +7,7 @@ export async function POST(req: Request) {
     const webhookSecret =
       process.env.WHATSAPP_WEBHOOK_SECRET ||
       process.env.PAYMENT_WEBHOOK_SECRET ||
-      'gigadrop-webhook-secret-cairo-2026';
+      (process.env.NODE_ENV !== 'production' ? 'gigadrop-webhook-secret-cairo-2026' : '');
     const authHeader =
       req.headers.get('x-webhook-secret') || req.headers.get('x-whatsapp-secret');
 

@@ -6,7 +6,8 @@ import { timingSafeCompare } from '@/lib/security';
 export async function POST(req: Request) {
   try {
     const webhookSecret =
-      process.env.PAYMENT_WEBHOOK_SECRET || 'gigadrop-webhook-secret-cairo-2026';
+      process.env.PAYMENT_WEBHOOK_SECRET ||
+      (process.env.NODE_ENV !== 'production' ? 'gigadrop-webhook-secret-cairo-2026' : '');
     const authHeader =
       req.headers.get('x-webhook-secret') || req.headers.get('x-wallet-secret');
 

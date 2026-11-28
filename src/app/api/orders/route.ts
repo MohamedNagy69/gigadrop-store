@@ -150,12 +150,18 @@ export async function POST(req: Request) {
 
     let discount = 0;
 
-    // Check Promo Code
+    // Check Promo Code (verify active status, expiration date, and usage limit)
     if (promoCode) {
       const promo = await prisma.promoCode.findUnique({
         where: { code: promoCode.trim().toUpperCase() },
       });
-      if (promo && promo.isActive && (!promo.maxUses || promo.usedCount < promo.maxUses)) {
+      const isNotExpired = !promo?.expiresAt || new Date(promo.expiresAt) >= new Date();
+      if (
+        promo &&
+        promo.isActive &&
+        isNotExpired &&
+        (!promo.maxUses || promo.usedCount < promo.maxUses)
+      ) {
         if (promo.discountType === 'PERCENTAGE') {
           discount += Number(((subtotal * promo.value) / 100).toFixed(2));
         } else {
@@ -248,14 +254,8 @@ export async function POST(req: Request) {
       paymentRef = `COD-${orderNumber}`;
     }
 
-    // Link to existing user by verifiedUserId or email if present
-    let linkedUserId = verifiedUserId || null;
-    if (!linkedUserId) {
-      const existingUser = await prisma.user.findUnique({
-        where: { email: cleanEmail },
-      });
-      if (existingUser) linkedUserId = existingUser.id;
-    }
+    // Link order strictly to the authenticated session user to prevent unauthenticated account injection
+    const linkedUserId = verifiedUserId || null;
 
     const order = await prisma.order.create({
       data: {

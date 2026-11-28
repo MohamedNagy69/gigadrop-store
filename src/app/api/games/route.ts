@@ -4,7 +4,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { calculatePrice } from '@/lib/utils';
-import { requireAdminSession } from '@/lib/adminGuard';
+import { requireStrictAdminSession } from '@/lib/adminGuard';
 import { FALLBACK_GAMES } from '@/lib/fallbackCatalog';
 import { safePrismaQuery } from '@/lib/safePrisma';
 import { isSafeMediaUrl } from '@/lib/security';
@@ -160,7 +160,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const auth = await requireAdminSession();
+    const auth = await requireStrictAdminSession();
     if (!auth.authorized) return auth.response;
 
     const body = await req.json();

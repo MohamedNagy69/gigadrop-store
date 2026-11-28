@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { calculatePrice } from '@/lib/utils';
-import { requireAdminSession } from '@/lib/adminGuard';
+import { requireStrictAdminSession } from '@/lib/adminGuard';
 
 import { safePrismaQuery } from '@/lib/safePrisma';
 
@@ -28,7 +28,7 @@ export async function GET() {
 
 export async function PUT(req: Request) {
   try {
-    const auth = await requireAdminSession();
+    const auth = await requireStrictAdminSession();
     if (!auth.authorized) return auth.response;
 
     const body = await req.json();
